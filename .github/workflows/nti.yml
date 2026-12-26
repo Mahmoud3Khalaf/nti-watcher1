@@ -17,8 +17,8 @@ jobs:
       - run: pip install requests beautifulsoup4
       - run: python nti_watch.py
         env:
-          WA_PHONE: ${{ secrets.WA_PHONE }}
-          WA_APIKEY: ${{ secrets.WA_APIKEY }}
+                    TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
       - name: Save state
         run: |
           git config user.name "nti-bot"
