@@ -32,24 +32,44 @@ def parse(html):
             last = l
     return courses
 
+def chat_id(state):
+    """من السر، أو المحفوظ، أو من آخر رسالة اتبعتت للبوت"""
+    found = os.environ.get("TG_CHAT_ID") or state.get("_chat")
+    if found:
+        return found
+    try:
+        data = requests.get(
+            f"https://api.telegram.org/bot{os.environ['TG_TOKEN']}/getUpdates",
+            timeout=30).json()
+    except requests.RequestException:
+        raise SystemExit("Telegram: فشل الاتصال") from None
+    if not data.get("ok"):
+        raise SystemExit("الـ TG_TOKEN غلط أو قديم: حدّثه في Secrets")
+    for u in reversed(data["result"]):
+        if "message" in u:
+            return u["message"]["chat"]["id"]
+    raise SystemExit("ابعت رسالة hi للبوت بتاعك وشغّل تاني")
+
 def notify(msg):
     # مفيش طباعة للرابط: فيه الـ token، والـ logs عامة
     try:
         r = requests.post(
             f"https://api.telegram.org/bot{os.environ['TG_TOKEN']}/sendMessage",
-            data={"chat_id": os.environ["TG_CHAT_ID"], "text": msg}, timeout=30)
+            data={"chat_id": CHAT, "text": msg}, timeout=30)
     except requests.RequestException:
         raise SystemExit("Telegram: فشل الاتصال") from None
     if r.status_code != 200:
         raise SystemExit(f"Telegram: الرسالة ماتبعتتش (HTTP {r.status_code})")
 
 def main():
+    global CHAT
+    old = json.loads(STATE.read_text("utf-8")) if STATE.exists() else {}
+    CHAT = chat_id(old)
     if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
         notify("رسالة تجربة: البوت متوصل")
-    old = json.loads(STATE.read_text("utf-8")) if STATE.exists() else {}
     ids = set(re.findall(r"coursesev\.php\?catID=(\d+)", get(BASE + "catev.php")))
     ids = sorted(ids or {"201", "202", "205", "207"})
-    new, found, alerts = dict(old), 0, []
+    new, found, alerts = dict(old, _chat=CHAT), 0, []
     for cid in ids:
         url = f"{BASE}coursesev.php?catID={cid}"
         try:
