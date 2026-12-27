@@ -65,8 +65,7 @@ def main():
     global CHAT
     old = json.loads(STATE.read_text("utf-8")) if STATE.exists() else {}
     CHAT = chat_id(old)
-    if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
-        notify("رسالة تجربة: البوت متوصل")
+   
     ids = set(re.findall(r"coursesev\.php\?catID=(\d+)", get(BASE + "catev.php")))
     ids = sorted(ids or {"201", "202", "205", "207"})
     new, found, alerts = dict(old, _chat=CHAT), 0, []
